@@ -1,0 +1,803 @@
+<title>ひだまりシネマ予約練習</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* Layout: one centered column, one step per screen; sticky step header, big buttons fixed at the bottom of each step */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --ink: #18202e;
+  --muted: #4a5568;
+  --line: #c3cad6;
+  --accent: #1d4fa3;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2ebfa;
+  --seat-pick: #c2410c;
+  --seat-pick-ink: #ffffff;
+  --seat-taken: #d4d8df;
+  --seat-taken-ink: #6b7280;
+  --good: #166534;
+  --good-soft: #dcfce7;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --bad: #b91c1c;
+  --bad-soft: #fee2e2;
+  --screen: #8a96aa;
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", sans-serif;
+  --font-body: "BIZ UDPGothic", "Hiragino Sans", "Meiryo", sans-serif;
+  --base: 20px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121722; --surface: #1c2331; --ink: #eef1f6; --muted: #b6bfcd; --line: #3b465a;
+    --accent: #7fa8f0; --accent-ink: #0d1422; --accent-soft: #233251;
+    --seat-pick: #fb923c; --seat-pick-ink: #1a0d03; --seat-taken: #2d3545; --seat-taken-ink: #8b95a7;
+    --good: #86efac; --good-soft: #173525; --warn: #fcd34d; --warn-soft: #3a2f10;
+    --bad: #fca5a5; --bad-soft: #3f1d1d; --screen: #5d6a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121722; --surface: #1c2331; --ink: #eef1f6; --muted: #b6bfcd; --line: #3b465a;
+  --accent: #7fa8f0; --accent-ink: #0d1422; --accent-soft: #233251;
+  --seat-pick: #fb923c; --seat-pick-ink: #1a0d03; --seat-taken: #2d3545; --seat-taken-ink: #8b95a7;
+  --good: #86efac; --good-soft: #173525; --warn: #fcd34d; --warn-soft: #3a2f10;
+  --bad: #fca5a5; --bad-soft: #3f1d1d; --screen: #5d6a80;
+  color-scheme: dark;
+}
+html { font-size: var(--base); }
+html.big { --base: 24px; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 1rem; line-height: 1.7;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+* { box-sizing: border-box; }
+.wrap { max-width: 760px; margin: 0 auto; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 4px solid var(--seat-pick); outline-offset: 3px; border-radius: 6px; }
+
+/* header */
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 2px solid var(--line);
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding-block: 10px 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top-inner { max-width: 760px; margin: 0 auto; display: grid; gap: 8px; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; letter-spacing: .04em; display: flex; align-items: center; gap: 8px; }
+.brand-mark { width: 1.4em; height: 1.4em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd27a, #f59e0b 60%, #c2410c); flex: none; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.tool {
+  min-height: 44px; padding: 4px 14px; border-radius: 999px;
+  border: 2px solid var(--line); background: var(--surface); cursor: pointer; font-size: .85rem; font-weight: 700;
+}
+.tool[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.practice {
+  font-size: .85rem; font-weight: 700; color: var(--good); background: var(--good-soft);
+  border-radius: 8px; padding: 4px 12px;
+}
+.progress { display: grid; gap: 4px; }
+.progress-label { font-size: .9rem; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.progress-bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.progress-bar span { height: 8px; border-radius: 4px; background: var(--line); }
+.progress-bar span.done { background: var(--accent); }
+.progress-bar span.now { background: var(--seat-pick); }
+
+/* step */
+main { padding-top: 20px; display: grid; gap: 20px; }
+h1 {
+  font-family: var(--font-display); font-weight: 900; font-size: 1.7rem; line-height: 1.35;
+  margin: 0; text-wrap: balance;
+}
+h1:focus { outline: none; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; margin: 0 0 8px; }
+.lead { margin: 0; font-size: 1.05rem; }
+.hint {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start;
+  background: var(--warn-soft); border: 2px solid var(--warn); border-radius: 14px; padding: 14px 16px;
+}
+.hint-badge { font-family: var(--font-display); font-weight: 900; color: var(--warn); white-space: nowrap; }
+.hint p { margin: 0; min-width: 0; }
+.hint .speak { grid-column: 1 / -1; justify-self: start; }
+
+.card { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 18px; }
+
+/* buttons */
+.btn {
+  min-height: 64px; padding: 10px 24px; border-radius: 14px; cursor: pointer;
+  font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; letter-spacing: .03em;
+  border: 3px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.btn-ghost:hover { border-color: var(--accent); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; filter: none; }
+.nav { display: flex; gap: 12px; flex-wrap: wrap-reverse; justify-content: space-between; align-items: center; padding-top: 4px; }
+.nav .btn-primary { flex: 1 1 260px; }
+.nav .btn-ghost { flex: 0 1 200px; }
+.nav-note { flex-basis: 100%; margin: 0; font-weight: 700; color: var(--bad); }
+.nav-note:empty { display: none; }
+
+/* movies */
+.movie-list { display: grid; gap: 14px; }
+.movie {
+  display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center;
+  text-align: left; width: 100%; padding: 14px; cursor: pointer;
+  background: var(--surface); border: 3px solid var(--line); border-radius: 16px;
+}
+.movie:hover { border-color: var(--accent); }
+.movie[aria-pressed="true"] { border-color: var(--seat-pick); background: var(--accent-soft); }
+.poster {
+  aspect-ratio: 2 / 3; max-width: 100%; border-radius: 10px; display: flex; align-items: flex-end; padding: 8px;
+  font-family: var(--font-display); font-weight: 900; color: #fff; font-size: .8rem; line-height: 1.3;
+  text-shadow: 0 1px 3px rgba(0,0,0,.6);
+}
+.movie-info { min-width: 0; display: grid; gap: 4px; }
+.movie-title { font-family: var(--font-display); font-weight: 900; font-size: 1.25rem; line-height: 1.4; }
+.movie-meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: .9rem; }
+.tag { border: 2px solid var(--line); border-radius: 8px; padding: 0 8px; font-weight: 700; }
+.movie-desc { font-size: .95rem; color: var(--muted); margin: 0; }
+.picked-mark { font-weight: 900; color: var(--seat-pick); font-family: var(--font-display); }
+
+/* date & time */
+.dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.date {
+  min-height: 72px; border-radius: 14px; border: 3px solid var(--line); background: var(--surface);
+  cursor: pointer; display: grid; place-items: center; padding: 6px; line-height: 1.35;
+}
+.date small { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.date strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.date .sun { color: var(--bad); } .date .sat { color: var(--accent); }
+.date[aria-pressed="true"] { border-color: var(--seat-pick); background: var(--accent-soft); }
+.times { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.time {
+  border-radius: 14px; border: 3px solid var(--line); background: var(--surface); cursor: pointer;
+  padding: 10px; display: grid; gap: 2px; text-align: center; min-height: 96px; align-content: center;
+}
+.time strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.time span { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.time em { font-style: normal; font-weight: 700; font-size: .9rem; }
+.time[aria-pressed="true"] { border-color: var(--seat-pick); background: var(--accent-soft); }
+.time[disabled] { cursor: not-allowed; background: var(--seat-taken); color: var(--seat-taken-ink); }
+.time[disabled] span { color: var(--seat-taken-ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; margin: 10px 0 0; padding: 0; list-style: none; }
+
+/* seats */
+.seat-wrap { overflow-x: auto; padding-bottom: 6px; }
+.theater { display: grid; gap: 6px; justify-content: center; min-width: max-content; margin: 0 auto; }
+.screen {
+  text-align: center; font-weight: 700; color: var(--muted); font-size: .85rem; letter-spacing: .3em;
+  border-top: 6px solid var(--screen); border-radius: 50% 50% 0 0 / 14px 14px 0 0; padding-top: 4px; margin-bottom: 14px;
+}
+.row { display: flex; gap: 5px; align-items: center; }
+.row-label { width: 1.6em; text-align: center; font-weight: 700; color: var(--muted); font-size: .9rem; }
+.aisle { width: 18px; }
+.seat {
+  width: 40px; height: 40px; border-radius: 8px 8px 4px 4px; cursor: pointer; padding: 0;
+  border: 2px solid var(--accent); background: var(--surface); font-size: .7rem; font-weight: 700;
+  display: grid; place-items: center; font-variant-numeric: tabular-nums; color: var(--accent);
+}
+.seat:hover { background: var(--accent-soft); }
+.seat.taken { background: var(--seat-taken); border-color: var(--seat-taken); color: var(--seat-taken-ink); cursor: not-allowed; font-size: 1rem; }
+.seat.picked { background: var(--seat-pick); border-color: var(--seat-pick); color: var(--seat-pick-ink); font-size: 1.05rem; }
+.seat-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: .9rem; justify-content: center; }
+.seat-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.seat-legend i { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; font-style: normal; font-size: .75rem; font-weight: 700; }
+.chosen { font-weight: 700; font-size: 1.05rem; }
+.chosen b { color: var(--seat-pick); font-size: 1.2rem; }
+
+/* tickets */
+.ticket-rows { display: grid; gap: 14px; }
+.ticket-row { display: grid; gap: 8px; }
+.ticket-row h3 { margin: 0; font-size: 1.05rem; }
+.ticket-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ticket-opt {
+  border-radius: 12px; border: 3px solid var(--line); background: var(--surface); cursor: pointer;
+  padding: 8px 10px; min-height: 64px; display: grid; gap: 0; text-align: center;
+}
+.ticket-opt span { font-weight: 700; }
+.ticket-opt strong { font-variant-numeric: tabular-nums; }
+.ticket-opt[aria-pressed="true"] { border-color: var(--seat-pick); background: var(--accent-soft); }
+.total {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  font-family: var(--font-display); font-weight: 900; font-size: 1.3rem; border-top: 2px dashed var(--line); padding-top: 12px;
+}
+.total strong { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+
+/* forms */
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 700; font-size: 1.05rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.req { background: var(--bad); color: var(--surface); font-size: .75rem; border-radius: 6px; padding: 0 8px; }
+.opt { background: var(--line); color: var(--ink); font-size: .75rem; border-radius: 6px; padding: 0 8px; }
+.field input {
+  min-height: 60px; border-radius: 12px; border: 3px solid var(--line); background: var(--surface);
+  padding: 8px 14px; font-size: 1.2rem; width: 100%; font-variant-numeric: tabular-nums;
+}
+.field input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 4px var(--accent-soft); }
+.field input[aria-invalid="true"] { border-color: var(--bad); background: var(--bad-soft); }
+.field .example { font-size: .9rem; color: var(--muted); margin: 0; }
+.field .err { font-weight: 700; color: var(--bad); margin: 0; }
+.field .err:empty { display: none; }
+.form { display: grid; gap: 20px; }
+.inline-btn { justify-self: start; min-height: 48px; font-size: 1rem; }
+
+/* confirm */
+.summary { display: grid; gap: 0; margin: 0; }
+.summary div { display: grid; grid-template-columns: 8em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.summary div:last-child { border-bottom: 0; }
+.summary dt { font-weight: 700; color: var(--muted); }
+.summary dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-weight: 700; }
+.check input { width: 32px; height: 32px; flex: none; margin: 2px 0 0; accent-color: var(--accent); }
+
+/* pay */
+.pay-opts { display: grid; gap: 12px; }
+.pay-opt {
+  display: grid; gap: 2px; text-align: left; padding: 14px 18px; border-radius: 14px; border: 3px solid var(--line);
+  background: var(--surface); cursor: pointer; min-height: 72px;
+}
+.pay-opt strong { font-family: var(--font-display); font-size: 1.15rem; }
+.pay-opt span { font-size: .9rem; color: var(--muted); }
+.pay-opt[aria-pressed="true"] { border-color: var(--seat-pick); background: var(--accent-soft); }
+.fake-card {
+  border-radius: 16px; padding: 18px; max-width: 380px; aspect-ratio: 1.6 / 1; width: 100%;
+  background: linear-gradient(135deg, #3b5b8c, #1d3357); color: #f5f7fb;
+  display: grid; align-content: space-between; font-variant-numeric: tabular-nums;
+}
+.fake-card .chip { width: 44px; height: 32px; border-radius: 6px; background: linear-gradient(135deg, #e8c46a, #b88a2c); }
+.fake-card .no { font-size: 1.35rem; letter-spacing: .08em; font-weight: 700; }
+.fake-card .row2 { display: flex; justify-content: space-between; font-size: .85rem; }
+.fake-card .ribbon { font-weight: 900; font-size: .8rem; background: #f5f7fb; color: #1d3357; border-radius: 6px; padding: 0 8px; justify-self: end; }
+.card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card-grid .wide { grid-column: 1 / -1; }
+.alert { border-radius: 12px; padding: 12px 16px; font-weight: 700; background: var(--bad-soft); color: var(--bad); border: 2px solid var(--bad); margin: 0; }
+
+/* done */
+.done-head { text-align: center; display: grid; gap: 8px; justify-items: center; }
+.done-check { width: 84px; height: 84px; border-radius: 50%; background: var(--good-soft); color: var(--good); display: grid; place-items: center; font-size: 3rem; font-weight: 900; border: 4px solid var(--good); }
+.ticket {
+  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 18px;
+  border-left: 0; border-right: 0; border-radius: 0;
+  background-image: radial-gradient(circle at 0 50%, var(--bg) 12px, transparent 13px), radial-gradient(circle at 100% 50%, var(--bg) 12px, transparent 13px);
+}
+.ticket-no { font-size: 2rem; font-weight: 900; letter-spacing: .1em; font-variant-numeric: tabular-nums; font-family: var(--font-body); color: var(--seat-pick); }
+.qr { width: 120px; height: 120px; background: #fff; padding: 6px; border-radius: 8px; }
+.qr canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.tips { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+
+/* confirm dialog */
+.overlay { position: fixed; inset: 0; background: rgba(10, 14, 22, .55); display: grid; place-items: center; z-index: 20; padding: 16px; }
+.dialog { background: var(--surface); border-radius: 18px; padding: 24px; max-width: 460px; width: 100%; display: grid; gap: 16px; border: 2px solid var(--line); }
+.dialog p { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.dialog .nav .btn { flex: 1 1 160px; }
+
+@media (max-width: 520px) {
+  h1 { font-size: 1.45rem; }
+  .movie { grid-template-columns: 84px 1fr; gap: 12px; }
+  .card-grid { grid-template-columns: 1fr; }
+  .summary div { grid-template-columns: 1fr; gap: 0; }
+  .ticket { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .seat { width: 30px; height: 34px; font-size: .6rem; }
+  .row { gap: 3px; }
+  .aisle { width: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main { animation: rise .25s ease-out; }
+  @keyframes rise { from { transform: translateY(8px); } to { transform: none; } }
+}
+</style>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-row">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>ひだまりシネマ</div>
+      <div class="tools">
+        <button class="tool" id="bigText" type="button" aria-pressed="false">文字を大きく</button>
+        <button class="tool" id="restart" type="button">最初から</button>
+      </div>
+    </div>
+    <div class="practice">練習用の画面です。本当の予約はされません。お金もかかりません。</div>
+    <div class="progress" aria-live="polite">
+      <div class="progress-label" id="progLabel"></div>
+      <div class="progress-bar" id="progBar" aria-hidden="true"></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="main"></main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var MOVIES = [
+    { id: "umibe", title: "海辺の約束", genre: "ドラマ", mins: 128, rating: "G",
+      desc: "港町で再会した幼なじみの二人。五十年前の約束をめぐる、静かで温かい物語。",
+      colors: ["#2a6f97", "#f4a261"], times: ["10:00", "13:20", "16:40", "19:30"] },
+    { id: "shinonome", title: "名探偵 東雲の事件簿", genre: "ミステリー", mins: 116, rating: "G",
+      desc: "老舗旅館で起きた不思議な事件。引退した名探偵が、もう一度だけ謎に挑みます。",
+      colors: ["#3d2c5c", "#c9a227"], times: ["9:40", "12:30", "15:10", "18:20"] },
+    { id: "ressha", title: "ふるさと列車の旅", genre: "ドキュメンタリー", mins: 92, rating: "G",
+      desc: "日本各地のローカル線に乗って、四季の景色と人々の暮らしを訪ねます。",
+      colors: ["#2d6a4f", "#b7e4c7"], times: ["10:30", "13:00", "15:30"] },
+    { id: "hanabi", title: "花火の夜に", genre: "時代劇", mins: 134, rating: "PG12",
+      desc: "江戸の花火職人と、その技を継ぐ娘。夏の夜空にかける親子の夢。",
+      colors: ["#7f1d1d", "#fbbf24"], times: ["11:00", "14:40", "18:00"] }
+  ];
+  var PRICES = [
+    { id: "senior", name: "シニア（60歳以上）", price: 1300 },
+    { id: "general", name: "一般", price: 1900 },
+    { id: "student", name: "大学生・専門学生", price: 1500 },
+    { id: "disabled", name: "障がい者割引", price: 1000 }
+  ];
+  var ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  var COLS = 12;
+  var MAX_SEATS = 4;
+  var PRACTICE_CARD = { no: "4000 1234 5678 9010", exp: "12/30", cvc: "123", name: "HIDAMARI TARO" };
+  var STEP_NAMES = ["映画をえらぶ", "日にちと時間", "席をえらぶ", "券の種類", "お名前と連絡先", "内容の確認", "お支払い"];
+  var WD = ["日", "月", "火", "水", "木", "金", "土"];
+
+  var state;
+  function freshState() {
+    return { step: 0, movie: null, date: null, time: null, seats: [], tickets: {},
+      name: "", tel: "", mail: "", agreed: false, pay: null,
+      card: { no: "", exp: "", cvc: "" }, errors: {}, resvNo: "" };
+  }
+  state = freshState();
+
+  var main = document.getElementById("main");
+
+  // ---------- helpers ----------
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+  function hm(mins) { return Math.floor(mins / 60) + "時間" + (mins % 60 ? (mins % 60) + "分" : ""); }
+  function movie() { return MOVIES.filter(function (m) { return m.id === state.movie; })[0]; }
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    return function () { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  }
+  function days() {
+    var out = [], t = new Date();
+    for (var i = 0; i < 5; i++) {
+      var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i);
+      out.push({ key: d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(),
+        md: (d.getMonth() + 1) + "月" + d.getDate() + "日", wd: d.getDay(),
+        rel: i === 0 ? "今日" : i === 1 ? "あした" : i === 2 ? "あさって" : "" });
+    }
+    return out;
+  }
+  function dayLabel(key) {
+    var d = days().filter(function (x) { return x.key === key; })[0];
+    return d ? d.md + "（" + WD[d.wd] + "）" : "";
+  }
+  function addMins(t, mins) {
+    var p = t.split(":"), total = +p[0] * 60 + +p[1] + mins;
+    return Math.floor(total / 60) + ":" + ("0" + (total % 60)).slice(-2);
+  }
+  // seats already taken by "other people", fixed per movie/date/time
+  function takenSet(m, date, time) {
+    var r = rng(hash(m + date + time)), set = {};
+    var level = (hash(m + date + time) % 3) * 0.12 + 0.12;
+    ROWS.forEach(function (row, ri) {
+      for (var c = 1; c <= COLS; c++) {
+        var bias = ri >= 3 && ri <= 5 ? 0.15 : 0;
+        if (r() < level + bias) set[row + c] = true;
+      }
+    });
+    return set;
+  }
+  function slotStatus(m, date, time) {
+    var t = takenSet(m, date, time), n = Object.keys(t).length, total = ROWS.length * COLS;
+    if (date === days()[0].key && m === "umibe" && time === "10:00") return { left: 0, mark: "×", label: "満席" };
+    if (date === days()[0].key && m === "shinonome" && time === "9:40") return { left: 0, mark: "×", label: "満席" };
+    var left = total - n;
+    if (left < 40) return { left: left, mark: "△", label: "残りわずか" };
+    return { left: left, mark: "○", label: "空席あり" };
+  }
+  function total() {
+    var sum = 0;
+    state.seats.forEach(function (s) {
+      var p = PRICES.filter(function (x) { return x.id === state.tickets[s]; })[0];
+      if (p) sum += p.price;
+    });
+    return sum;
+  }
+
+  // ---------- speech ----------
+  function speak(text) {
+    try {
+      if (!("speechSynthesis" in window)) return false;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP"; u.rate = 0.9;
+      speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ---------- chrome ----------
+  function renderProgress() {
+    var bar = document.getElementById("progBar"), label = document.getElementById("progLabel");
+    if (state.step >= STEP_NAMES.length) {
+      label.textContent = "予約完了（練習）";
+      bar.innerHTML = STEP_NAMES.map(function () { return '<span class="done"></span>'; }).join("");
+      return;
+    }
+    label.textContent = "手順 " + (state.step + 1) + " / " + STEP_NAMES.length + "　" + STEP_NAMES[state.step];
+    bar.innerHTML = STEP_NAMES.map(function (_, i) {
+      return '<span class="' + (i < state.step ? "done" : i === state.step ? "now" : "") + '"></span>';
+    }).join("");
+  }
+
+  function hintBox(text) {
+    return '<div class="hint"><span class="hint-badge">ヒント</span><p>' + text + '</p>' +
+      '<button class="tool speak" type="button" data-speak="' + esc(text.replace(/<[^>]+>/g, "")) + '">声で読み上げる</button></div>';
+  }
+
+  function navBar(opts) {
+    return '<div class="nav">' +
+      '<p class="nav-note" id="navNote" role="alert">' + (opts.note || "") + '</p>' +
+      (opts.back === false ? "" : '<button class="btn btn-ghost" type="button" data-act="back">← もどる</button>') +
+      '<button class="btn btn-primary" type="button" data-act="next">' + (opts.next || "次へ進む →") + '</button>' +
+      '</div>';
+  }
+
+  function render(focus) {
+    renderProgress();
+    var fn = [stepMovie, stepTime, stepSeat, stepTicket, stepInfo, stepConfirm, stepPay, stepDone][state.step];
+    main.innerHTML = fn();
+    if (state.step === 7) drawQR();
+    if (focus !== false) {
+      window.scrollTo(0, 0);
+      var h = main.querySelector("h1");
+      if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    }
+  }
+
+  // ---------- steps ----------
+  function stepMovie() {
+    return '<h1>見たい映画をえらんでください</h1>' +
+      hintBox("見たい映画の絵や題名を、指でそっと押します。えらんだ映画には「えらんでいます」と出ます。そのあと、下の青い「次へ進む」を押します。") +
+      '<div class="movie-list">' + MOVIES.map(function (m) {
+        var on = state.movie === m.id;
+        return '<button class="movie" type="button" data-movie="' + m.id + '" aria-pressed="' + on + '">' +
+          '<div class="poster" style="background:linear-gradient(160deg,' + m.colors[1] + ',' + m.colors[0] + ' 65%)">' + esc(m.title) + '</div>' +
+          '<div class="movie-info">' +
+          (on ? '<span class="picked-mark">✓ えらんでいます</span>' : "") +
+          '<span class="movie-title">' + esc(m.title) + '</span>' +
+          '<span class="movie-meta"><span class="tag">' + m.genre + '</span><span class="tag">' + hm(m.mins) + '</span><span class="tag">' + m.rating + '</span></span>' +
+          '<p class="movie-desc">' + esc(m.desc) + '</p></div></button>';
+      }).join("") + '</div>' + navBar({ back: false });
+  }
+
+  function stepTime() {
+    var m = movie(), ds = days();
+    if (!state.date) state.date = ds[0].key;
+    var html = '<h1>日にちと時間をえらんでください</h1>' +
+      hintBox("まず上の段で<b>日にち</b>を押します。次に下の段で<b>始まる時間</b>を押します。「×満席」は席がないので押せません。") +
+      '<section class="card"><h2>' + esc(m.title) + '</h2><p class="lead">上映時間 ' + hm(m.mins) + '</p></section>' +
+      '<section><h2>① 日にち</h2><div class="dates">' + ds.map(function (d) {
+        var cls = d.wd === 0 ? "sun" : d.wd === 6 ? "sat" : "";
+        return '<button class="date" type="button" data-date="' + d.key + '" aria-pressed="' + (state.date === d.key) + '">' +
+          '<small>' + (d.rel || "&nbsp;") + '</small><strong class="' + cls + '">' + d.md + '（' + WD[d.wd] + '）</strong></button>';
+      }).join("") + '</div></section>' +
+      '<section><h2>② 始まる時間</h2><div class="times">' + m.times.map(function (t) {
+        var st = slotStatus(m.id, state.date, t), on = state.time === t;
+        return '<button class="time" type="button" data-time="' + t + '" aria-pressed="' + on + '"' + (st.left === 0 ? " disabled" : "") + '>' +
+          '<strong>' + t + '</strong><span>〜' + addMins(t, m.mins) + ' 終わり</span>' +
+          '<em>' + st.mark + ' ' + st.label + '</em></button>';
+      }).join("") + '</div>' +
+      '<ul class="legend"><li>○ 空席あり</li><li>△ 残りわずか</li><li>× 満席（えらべません）</li></ul></section>';
+    return html + navBar({});
+  }
+
+  function stepSeat() {
+    var m = movie(), taken = takenSet(m.id, state.date, state.time);
+    var rows = ROWS.map(function (r) {
+      var cells = "";
+      for (var c = 1; c <= COLS; c++) {
+        var id = r + c, isT = taken[id], isP = state.seats.indexOf(id) >= 0;
+        if (c === 4 || c === 10) cells += '<span class="aisle"></span>';
+        cells += '<button type="button" class="seat' + (isT ? " taken" : "") + (isP ? " picked" : "") + '" data-seat="' + id + '"' +
+          ' aria-label="' + r + '列 ' + c + '番' + (isT ? " 予約済み" : isP ? " えらんでいます" : " 空いています") + '"' +
+          (isT ? ' aria-disabled="true"' : "") + ' aria-pressed="' + isP + '">' + (isT ? "×" : isP ? "✓" : c) + '</button>';
+      }
+      return '<div class="row"><span class="row-label">' + r + '</span>' + cells + '<span class="row-label">' + r + '</span></div>';
+    }).join("");
+    var chosen = state.seats.length
+      ? 'えらんだ席：<b>' + state.seats.map(function (s) { return s.replace(/(\D)(\d+)/, "$1列$2番"); }).join("、") + '</b>（' + state.seats.length + '席）'
+      : 'まだ席をえらんでいません';
+    return '<h1>すわりたい席をえらんでください</h1>' +
+      hintBox("上の灰色の線が<b>スクリーン</b>（画面）です。真ん中の後ろのほうが見やすい席です。空いている席を押すとオレンジ色の✓になります。もう一度押すと取り消せます。一度に" + MAX_SEATS + "席までえらべます。") +
+      '<section class="card"><p class="lead">' + esc(m.title) + '　' + dayLabel(state.date) + ' ' + state.time + '〜</p></section>' +
+      '<section class="card"><div class="seat-wrap"><div class="theater"><div class="screen">スクリーン</div>' + rows + '</div></div></section>' +
+      '<div class="seat-legend">' +
+      '<span><i style="border:2px solid var(--accent);color:var(--accent)">1</i>空いている</span>' +
+      '<span><i style="background:var(--seat-pick);color:var(--seat-pick-ink)">✓</i>えらんだ席</span>' +
+      '<span><i style="background:var(--seat-taken);color:var(--seat-taken-ink)">×</i>予約済み</span></div>' +
+      '<p class="chosen" aria-live="polite" id="chosen">' + chosen + '</p>' + navBar({});
+  }
+
+  function stepTicket() {
+    state.seats.forEach(function (s) { if (!state.tickets[s]) state.tickets[s] = null; });
+    return '<h1>券の種類をえらんでください</h1>' +
+      hintBox("席ごとに、だれが座るかに合わせて券をえらびます。60歳以上の方は「シニア」が安くなります。劇場で年齢がわかるもの（保険証や免許証など）を見せることがあります。") +
+      '<section class="card ticket-rows">' + state.seats.map(function (s) {
+        return '<div class="ticket-row"><h3>' + s.replace(/(\D)(\d+)/, "$1列$2番") + ' の席</h3><div class="ticket-opts">' +
+          PRICES.map(function (p) {
+            return '<button class="ticket-opt" type="button" data-seatt="' + s + '" data-price="' + p.id + '" aria-pressed="' + (state.tickets[s] === p.id) + '">' +
+              '<span>' + p.name + '</span><strong>' + yen(p.price) + '</strong></button>';
+          }).join("") + '</div></div>';
+      }).join("") +
+      '<div class="total"><span>合計</span><strong id="sum">' + yen(total()) + '</strong></div></section>' + navBar({});
+  }
+
+  function field(id, label, req, example, type, extra) {
+    return '<div class="field"><label for="f-' + id + '">' + label + (req ? ' <span class="req">必須</span>' : ' <span class="opt">なくてもよい</span>') + '</label>' +
+      '<input id="f-' + id + '" data-field="' + id + '" type="' + (type || "text") + '" value="' + esc(state[id] || "") + '"' +
+      (state.errors[id] ? ' aria-invalid="true"' : "") + ' aria-describedby="e-' + id + ' x-' + id + '" ' + (extra || "") + '>' +
+      '<p class="example" id="x-' + id + '">' + example + '</p>' +
+      '<p class="err" id="e-' + id + '">' + (state.errors[id] || "") + '</p></div>';
+  }
+
+  function stepInfo() {
+    return '<h1>お名前と電話番号を入れてください</h1>' +
+      hintBox("白い四角を押すと、文字が入れられるようになります。「必須」と書いてあるところは、必ず入れます。練習なので、本当のお名前でなくてもかまいません。") +
+      '<section class="card form">' +
+      field("name", "お名前（カタカナ）", true, "例：ヤマダ ハナコ", "text", 'autocomplete="off"') +
+      field("tel", "電話番号", true, "例：090-1234-5678（ハイフン「-」はなくても大丈夫です）", "tel", 'inputmode="tel" autocomplete="off"') +
+      field("mail", "メールアドレス", false, "例：hanako@example.jp　予約の控えが届きます（練習では届きません）", "email", 'inputmode="email" autocomplete="off"') +
+      '<button class="btn btn-ghost inline-btn" type="button" data-act="sample">練習用の例を入れてみる</button>' +
+      '</section>' + navBar({});
+  }
+
+  function stepConfirm() {
+    var m = movie();
+    var seatList = state.seats.map(function (s) {
+      var p = PRICES.filter(function (x) { return x.id === state.tickets[s]; })[0];
+      return s.replace(/(\D)(\d+)/, "$1列$2番") + "　" + p.name + " " + yen(p.price);
+    }).join("<br>");
+    return '<h1>予約の内容をたしかめてください</h1>' +
+      hintBox("ここはとても大切な画面です。映画、日にち、時間、席にまちがいがないか、ゆっくり見てください。まちがいがあれば「もどる」で直せます。") +
+      '<section class="card"><dl class="summary">' +
+      '<div><dt>映画</dt><dd>' + esc(m.title) + '</dd></div>' +
+      '<div><dt>日にち</dt><dd>' + dayLabel(state.date) + '</dd></div>' +
+      '<div><dt>時間</dt><dd>' + state.time + ' 〜 ' + addMins(state.time, m.mins) + '</dd></div>' +
+      '<div><dt>席と券</dt><dd>' + seatList + '</dd></div>' +
+      '<div><dt>お名前</dt><dd>' + esc(state.name) + '</dd></div>' +
+      '<div><dt>電話番号</dt><dd>' + esc(state.tel) + '</dd></div>' +
+      (state.mail ? '<div><dt>メール</dt><dd>' + esc(state.mail) + '</dd></div>' : "") +
+      '<div><dt>合計</dt><dd><strong style="font-size:1.3rem">' + yen(total()) + '</strong></dd></div>' +
+      '</dl></section>' +
+      '<section class="card"><label class="check"><input type="checkbox" id="agree"' + (state.agreed ? " checked" : "") + '>' +
+      '<span>上の内容でまちがいありません。上映が始まったあとは、取り消しやお金のもどしができないことを知っています。</span></label></section>' +
+      navBar({ next: "支払いへ進む →" });
+  }
+
+  function stepPay() {
+    var cardForm = "";
+    if (state.pay === "card") {
+      var e = state.errors;
+      cardForm = '<section class="card form">' +
+        '<p class="alert">本物のカードの番号は入れないでください。下の「練習用カード」の数字を、見ながら入れます。</p>' +
+        '<div class="fake-card" aria-label="練習用カード"><span class="ribbon">練習用</span><span class="chip"></span>' +
+        '<span class="no">' + PRACTICE_CARD.no + '</span>' +
+        '<span class="row2"><span>' + PRACTICE_CARD.name + '</span><span>有効期限 ' + PRACTICE_CARD.exp + '</span></span></div>' +
+        '<p class="example" style="margin:0">カードの裏の3けたの数字（セキュリティコード）は <b>' + PRACTICE_CARD.cvc + '</b> です。</p>' +
+        '<div class="card-grid">' +
+        cardField("no", "カード番号", "16けたの数字", "wide", 'inputmode="numeric" maxlength="19"', e) +
+        cardField("exp", "有効期限（月/年）", "例：12/30", "", 'inputmode="numeric" maxlength="5"', e) +
+        cardField("cvc", "セキュリティコード", "カード裏の3けた", "", 'inputmode="numeric" maxlength="4"', e) +
+        '</div></section>';
+    }
+    return '<h1>お支払いの方法をえらんでください</h1>' +
+      hintBox("劇場の窓口で払うか、クレジットカードで先に払うかをえらびます。この練習では、どちらをえらんでもお金はかかりません。") +
+      '<section class="card"><p class="lead">お支払い金額　<strong style="font-size:1.4rem">' + yen(total()) + '</strong></p></section>' +
+      '<div class="pay-opts" role="group" aria-label="お支払い方法">' +
+      '<button class="pay-opt" type="button" data-pay="window" aria-pressed="' + (state.pay === "window") + '"><strong>劇場の窓口で払う</strong>' +
+      '<span>上映の20分前までに、窓口で予約番号を伝えて払います。</span></button>' +
+      '<button class="pay-opt" type="button" data-pay="card" aria-pressed="' + (state.pay === "card") + '"><strong>クレジットカードで払う（練習）</strong>' +
+      '<span>カードの番号を入れて、いま払います。練習用カードを使います。</span></button></div>' +
+      cardForm + navBar({ next: "予約を確定する" });
+  }
+
+  function cardField(id, label, ex, cls, extra, e) {
+    return '<div class="field ' + cls + '"><label for="c-' + id + '">' + label + ' <span class="req">必須</span></label>' +
+      '<input id="c-' + id + '" data-card="' + id + '" type="text" autocomplete="off" value="' + esc(state.card[id]) + '"' +
+      (e["c" + id] ? ' aria-invalid="true"' : "") + ' aria-describedby="ce-' + id + '" ' + extra + '>' +
+      '<p class="example">' + ex + '</p><p class="err" id="ce-' + id + '">' + (e["c" + id] || "") + '</p></div>';
+  }
+
+  function stepDone() {
+    var m = movie();
+    return '<div class="done-head"><div class="done-check" aria-hidden="true">✓</div>' +
+      '<h1>予約ができました（練習）</h1><p class="lead">よくできました。最後まで進めましたね。</p></div>' +
+      '<section class="ticket" aria-label="予約の控え"><div><div class="example" style="margin:0;font-weight:700;color:var(--muted)">予約番号</div>' +
+      '<div class="ticket-no">' + state.resvNo + '</div>' +
+      '<div>' + esc(m.title) + '</div><div>' + dayLabel(state.date) + ' ' + state.time + '〜　' +
+      state.seats.map(function (s) { return s.replace(/(\D)(\d+)/, "$1列$2番"); }).join("、") + '</div>' +
+      '<div>' + (state.pay === "card" ? "お支払い済み " : "窓口でお支払い ") + yen(total()) + '</div></div>' +
+      '<div class="qr" aria-label="入場用QRコード（練習用）"><canvas id="qr" width="29" height="29"></canvas></div></section>' +
+      '<section class="card"><h2>本番で覚えておくこと</h2><ul class="tips">' +
+      '<li><b>予約番号</b>は紙に書くか、画面の写真をとっておきましょう。</li>' +
+      '<li>劇場では、予約番号か<b>QRコード</b>を見せると入れます。</li>' +
+      (state.pay === "window" ? '<li>窓口払いは<b>上映の20分前まで</b>に済ませます。</li>' : '<li>カードで払ったときは、窓口に並ばずに入れます。</li>') +
+      '<li>本物のサイトでは、アドレスの横に<b>鍵のマーク</b>があるか確かめてからカード番号を入れます。</li>' +
+      '<li>わからないときは、劇場に電話で聞いても大丈夫です。</li></ul></section>' +
+      '<div class="nav"><button class="btn btn-primary" type="button" data-act="again">もう一度練習する</button></div>';
+  }
+
+  function drawQR() {
+    var c = document.getElementById("qr"); if (!c) return;
+    var ctx = c.getContext("2d"), r = rng(hash(state.resvNo)), n = 29;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, n, n); ctx.fillStyle = "#111";
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (r() < 0.48) ctx.fillRect(x, y, 1, 1);
+    [[0, 0], [n - 7, 0], [0, n - 7]].forEach(function (p) {
+      ctx.fillStyle = "#fff"; ctx.fillRect(p[0] - 1 < 0 ? 0 : p[0] - 1, p[1] - 1 < 0 ? 0 : p[1] - 1, 9, 9);
+      ctx.fillStyle = "#111"; ctx.fillRect(p[0], p[1], 7, 7);
+      ctx.fillStyle = "#fff"; ctx.fillRect(p[0] + 1, p[1] + 1, 5, 5);
+      ctx.fillStyle = "#111"; ctx.fillRect(p[0] + 2, p[1] + 2, 3, 3);
+    });
+  }
+
+  // ---------- validation ----------
+  function note(msg) { var n = document.getElementById("navNote"); if (n) n.textContent = msg; }
+
+  function validate() {
+    var s = state.step;
+    if (s === 0 && !state.movie) return "映画をひとつえらんでから「次へ進む」を押してください。";
+    if (s === 1 && !state.time) return "始まる時間をえらんでください。";
+    if (s === 2 && !state.seats.length) return "席を1つ以上えらんでください。";
+    if (s === 3) {
+      var missing = state.seats.filter(function (x) { return !state.tickets[x]; });
+      if (missing.length) return missing.map(function (x) { return x.replace(/(\D)(\d+)/, "$1列$2番"); }).join("、") + " の券の種類をえらんでください。";
+    }
+    if (s === 4) {
+      var e = {};
+      var name = state.name.trim();
+      if (!name) e.name = "お名前を入れてください。";
+      else if (!/^[゠-ヿ\s　]+$/.test(name)) e.name = "カタカナで入れてください。ひらがなで打ってから「変換」するとカタカナになります。";
+      var tel = state.tel.replace(/[‐－-]/g, "").replace(/[０-９]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 65248); });
+      if (!tel) e.tel = "電話番号を入れてください。";
+      else if (!/^0\d{9,10}$/.test(tel)) e.tel = "電話番号は0から始まる10けたか11けたの数字です。もう一度見てください。";
+      if (state.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.mail.trim())) e.mail = "メールアドレスの形がちがうようです。「@」が入っているか見てください。";
+      state.errors = e;
+      if (Object.keys(e).length) { render(false); return "赤くなっているところを直してください。"; }
+    }
+    if (s === 5 && !state.agreed) return "内容をたしかめたら、四角を押して✓をつけてください。";
+    if (s === 6) {
+      if (!state.pay) return "お支払いの方法をえらんでください。";
+      if (state.pay === "card") {
+        var ce = {}, digits = function (v) { return v.replace(/\D/g, ""); };
+        if (digits(state.card.no) !== digits(PRACTICE_CARD.no)) ce.cno = "練習用カードの16けたの数字を、そのまま入れてください。";
+        if (digits(state.card.exp) !== digits(PRACTICE_CARD.exp)) ce.cexp = "カードに書いてある有効期限（12/30）を入れてください。";
+        if (digits(state.card.cvc) !== PRACTICE_CARD.cvc) ce.ccvc = "3けたのセキュリティコードを入れてください。";
+        state.errors = ce;
+        if (Object.keys(ce).length) { render(false); return "赤くなっているところを直してください。"; }
+      }
+    }
+    return "";
+  }
+
+  function go(step) {
+    state.errors = {};
+    state.step = step;
+    if (step === 7) state.resvNo = String(10000000 + Math.floor(Math.random() * 89999999));
+    try { speechSynthesis.cancel(); } catch (e) {}
+    render();
+  }
+
+  // ---------- events ----------
+  main.addEventListener("click", function (ev) {
+    var b = ev.target.closest("button, input[type=checkbox]");
+    if (!b) return;
+    var d = b.dataset;
+    if (d.speak) { if (!speak(d.speak)) b.textContent = "この機械では読み上げできません"; return; }
+    if (d.movie) {
+      if (state.movie !== d.movie) { state.movie = d.movie; state.time = null; state.seats = []; state.tickets = {}; }
+      render(false); return;
+    }
+    if (d.date) { if (state.date !== d.date) { state.date = d.date; state.time = null; state.seats = []; state.tickets = {}; } render(false); return; }
+    if (d.time) { if (state.time !== d.time) { state.time = d.time; state.seats = []; state.tickets = {}; } render(false); return; }
+    if (d.seat) {
+      if (b.getAttribute("aria-disabled") === "true") { note("×の席は、ほかの人が予約済みです。空いている席をえらんでください。"); return; }
+      var i = state.seats.indexOf(d.seat);
+      if (i >= 0) { state.seats.splice(i, 1); delete state.tickets[d.seat]; }
+      else if (state.seats.length >= MAX_SEATS) { note("一度にえらべるのは" + MAX_SEATS + "席までです。ほかの席を取り消してからえらんでください。"); return; }
+      else state.seats.push(d.seat);
+      state.seats.sort(function (a, b2) { return a[0] === b2[0] ? +a.slice(1) - +b2.slice(1) : a < b2 ? -1 : 1; });
+      var y = window.scrollY; render(false); window.scrollTo(0, y);
+      var again = main.querySelector('[data-seat="' + d.seat + '"]'); if (again) again.focus({ preventScroll: true });
+      return;
+    }
+    if (d.seatt) {
+      state.tickets[d.seatt] = d.price;
+      var yy = window.scrollY; render(false); window.scrollTo(0, yy);
+      var f = main.querySelector('[data-seatt="' + d.seatt + '"][data-price="' + d.price + '"]'); if (f) f.focus({ preventScroll: true });
+      return;
+    }
+    if (d.pay) {
+      state.pay = d.pay; state.errors = {}; render(false);
+      if (d.pay === "card") { var cn = document.getElementById("c-no"); if (cn) cn.focus(); }
+      return;
+    }
+    if (b.id === "agree") { state.agreed = b.checked; note(""); return; }
+    if (d.act === "sample") {
+      state.name = "ヤマダ ハナコ"; state.tel = "090-1234-5678"; state.mail = ""; state.errors = {}; render(false); return;
+    }
+    if (d.act === "back") { go(state.step - 1); return; }
+    if (d.act === "again") { state = freshState(); render(); return; }
+    if (d.act === "next") {
+      var msg = validate();
+      if (msg) { note(msg); var bad = main.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
+      go(state.step + 1);
+    }
+  });
+
+  main.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (t.dataset.field) state[t.dataset.field] = t.value;
+    if (t.dataset.card) {
+      var v = t.value;
+      if (t.dataset.card === "no") v = v.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
+      if (t.dataset.card === "exp") { v = v.replace(/\D/g, "").slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + "/" + v.slice(2); }
+      if (t.dataset.card === "cvc") v = v.replace(/\D/g, "").slice(0, 4);
+      if (v !== t.value) t.value = v;
+      state.card[t.dataset.card] = v;
+    }
+  });
+
+  // ---------- header tools ----------
+  var bigBtn = document.getElementById("bigText");
+  function setBig(on) {
+    document.documentElement.classList.toggle("big", on);
+    bigBtn.setAttribute("aria-pressed", String(on));
+    bigBtn.textContent = on ? "文字をふつうに" : "文字を大きく";
+    try { localStorage.setItem("hidamari-big", on ? "1" : "0"); } catch (e) {}
+  }
+  try { if (localStorage.getItem("hidamari-big") === "1") setBig(true); } catch (e) {}
+  bigBtn.addEventListener("click", function () { setBig(!document.documentElement.classList.contains("big")); });
+
+  document.getElementById("restart").addEventListener("click", function () {
+    if (state.step === 0 && !state.movie) return;
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML = '<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgText">' +
+      '<p id="dlgText">最初からやり直しますか？　いまえらんだ内容は消えます。</p>' +
+      '<div class="nav"><button class="btn btn-ghost" type="button" id="dlgNo">やめる</button>' +
+      '<button class="btn btn-primary" type="button" id="dlgYes">最初からやり直す</button></div></div>';
+    document.body.appendChild(ov);
+    document.getElementById("dlgNo").focus();
+    function close() { ov.remove(); }
+    ov.addEventListener("click", function (e) {
+      if (e.target === ov || e.target.id === "dlgNo") close();
+      if (e.target.id === "dlgYes") { close(); state = freshState(); render(); }
+    });
+    ov.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  });
+
+  render(false);
+})();
+</script>
