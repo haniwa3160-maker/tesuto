@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ボイスエージェント</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage">
+    <section class="character-area">
+      <div id="character" class="character" data-state="idle" aria-hidden="true">
+        <svg viewBox="0 0 200 200" class="body">
+          <ellipse class="shadow" cx="100" cy="186" rx="52" ry="7"/>
+          <g class="figure">
+            <path class="blob" d="M100 26c44 0 70 34 70 78 0 46-28 74-70 74s-70-28-70-74c0-44 26-78 70-78z"/>
+            <ellipse class="cheek" cx="58" cy="118" rx="11" ry="7"/>
+            <ellipse class="cheek" cx="142" cy="118" rx="11" ry="7"/>
+            <g class="eyes">
+              <ellipse class="eye" cx="76" cy="98" rx="7" ry="10"/>
+              <ellipse class="eye" cx="124" cy="98" rx="7" ry="10"/>
+            </g>
+            <path class="mouth" d="M88 128 Q100 138 112 128"/>
+            <ellipse class="mouth-open" cx="100" cy="131" rx="10" ry="7"/>
+          </g>
+          <g class="thinking-dots">
+            <circle cx="150" cy="40" r="5"/>
+            <circle cx="166" cy="26" r="7"/>
+            <circle cx="186" cy="10" r="9"/>
+          </g>
+          <g class="listening-waves">
+            <path d="M22 86 q-10 18 0 36"/>
+            <path d="M10 78 q-14 26 0 52"/>
+            <path d="M178 86 q10 18 0 36"/>
+            <path d="M190 78 q14 26 0 52"/>
+          </g>
+        </svg>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">待機中</p>
+      <p id="interim" class="interim"></p>
+    </section>
+
+    <section class="log-area">
+      <ol id="log" class="log"></ol>
+    </section>
+
+    <footer class="controls">
+      <button id="mic" class="mic" type="button" aria-pressed="false">
+        <span class="mic-label">話す</span>
+        <span class="mic-hint">（スペースキー）</span>
+      </button>
+      <form id="text-form" class="text-form">
+        <input id="text-input" type="text" placeholder="文字で入力することもできます" autocomplete="off">
+        <button type="submit">送信</button>
+      </form>
+      <div class="options">
+        <label><input id="opt-tts" type="checkbox" checked> 読み上げる</label>
+        <button id="clear" type="button" class="link">会話をリセット</button>
+      </div>
+      <p id="support" class="support" hidden>
+        このブラウザでは音声認識が使えません。Chrome か Edge で開いてください（文字入力は使えます）。
+      </p>
+    </footer>
+  </main>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
