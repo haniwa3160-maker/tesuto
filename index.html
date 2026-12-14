@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsuzuku Japanese practice</title>
+<meta name="claude:search" content="A Japanese practice app for learners abroad, built around the parts learners say are hardest: kanji readings, look-alike kanji, katakana, particles, keigo, casual speech, listening, pitch accent, word order, counters and what to say when you freeze. You pick a deck and answer quick multiple-choice drills with spoken Japanese and explanations, and missed items come back. Vermilion and white design with a progress chart, like a flashcard or quiz app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf9f5,#151311);--ink:light-dark(#1c1916,#f2eee8);--mut:light-dark(#6a6259,#a9a095);
+--card:light-dark(#fff,#1f1c19);--line:light-dark(#e7e0d5,#36312b);
+--shu:light-dark(#d13a1d,#b8341a);--shu2:light-dark(#fbe3dc,#3a1d16);--ai:light-dark(#1e3a63,#a9c1ea);
+--ok:light-dark(#1b7a4b,#62d49c);--okb:light-dark(#e2f4ea,#15301f);--bad:light-dark(#b3261e,#ff8a80);--badb:light-dark(#fbe5e3,#3a1a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--shu);color:#fff;position:relative;overflow:hidden;padding-block:22px 26px}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;position:relative}
+header h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:900}
+header p{margin:6px 0 0;max-width:60ch;opacity:.92}
+.kan{position:absolute;right:-2vw;top:-40px;font-size:240px;font-weight:900;line-height:1;opacity:.12;pointer-events:none}
+.stats{display:flex;gap:28px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font-size:32px;line-height:1;font-weight:900}
+.stats span{font-size:14px;opacity:.9}
+main{padding-block:28px 40px}
+main .wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+nav{display:flex;flex-direction:column;gap:6px}
+nav h2,.side h2{font-size:15px;margin:0 0 6px;color:var(--mut);font-weight:700}
+.deck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;background:transparent;border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px}
+.deck:hover{background:var(--card);border-color:var(--line)}
+.deck[aria-current=true]{background:var(--card);border-color:var(--shu)}
+.deck b{font-weight:700}
+.deck .jp{color:var(--mut);font-size:14px}
+.deck .bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.deck .bar i{display:block;height:100%;background:var(--shu)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,36px);min-height:520px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.top h2{margin:0;font-size:22px}
+.why{margin:0;color:var(--mut);font-size:15px;max-width:62ch}
+.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ai);transition:width .3s}
+.speed{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.speed button{border:0;background:transparent;padding:8px 14px;min-height:40px;font-size:14px}
+.speed button[aria-pressed=true]{background:var(--ai);color:var(--card)}
+.q{color:var(--mut);margin:0;font-size:17px}
+.s{font-size:clamp(28px,4.4vw,44px);line-height:1.3;font-weight:700;margin:0;overflow-wrap:anywhere}
+.blank{display:inline-block;min-width:1.4em;border-bottom:4px solid var(--shu);color:var(--shu);text-align:center}
+.play{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--shu);color:#fff;border-radius:999px;padding:10px 20px;min-height:44px;font-weight:700}
+.play svg{width:18px;height:18px;fill:currentColor}
+.play.big{font-size:20px;padding:18px 30px}
+.pitch{max-width:100%}
+.pitch text{fill:var(--ink);font-size:22px;font-weight:700;text-anchor:middle}
+.pitch .pt{fill:var(--mut);font-size:16px;font-weight:400}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.ch.k{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.ch button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:60px;font-size:19px;font-weight:500}
+.ch.k button{justify-content:center;font-size:44px;font-weight:700;padding:14px 8px}
+.ch button small{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px;flex:none}
+.ch.k button small{display:none}
+.ch button:hover:not(:disabled){border-color:var(--ai)}
+.ch button:disabled{cursor:default}
+.ch button.ok{border-color:var(--ok);background:var(--okb)}
+.ch button.no{border-color:var(--bad);background:var(--badb)}
+.fb{border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.fb.ok{background:var(--okb)}.fb.no{background:var(--badb)}
+.fb strong{font-size:18px}
+.fb.ok strong{color:var(--ok)}.fb.no strong{color:var(--bad)}
+.fb p{margin:0;max-width:68ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.next{border:0;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 22px;min-height:48px;font-weight:700;margin-left:auto}
+.ghost{border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 14px;min-height:44px;font-size:15px}
+.note{font-size:14px;color:var(--mut);margin:0}
+.done{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto}
+.done b{font-size:64px;line-height:1;color:var(--shu);font-weight:900}
+.side{background:var(--shu2)}
+.side .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-block:32px}
+.side h3{font-size:24px;margin:0 0 4px;line-height:1.1}
+.side p.lead{margin:0 0 14px;color:var(--mut)}
+.kit{display:flex;flex-direction:column;gap:8px}
+.kit button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px}
+.kit svg{width:16px;height:16px;fill:var(--shu);grid-row:span 2}
+.kit b{font-size:18px}
+.kit span{font-size:14px;color:var(--mut)}
+.chart{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:170px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 12px 8px}
+.chart div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.chart i{display:block;width:100%;max-width:26px;background:var(--ai);border-radius:4px 4px 0 0;min-height:2px}
+.chart .t i{background:var(--shu)}
+.chart span{font-size:13px;color:var(--mut)}
+.chart em{font-style:normal;font-size:13px;font-weight:700}
+.big3{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px}
+.big3 b{font-size:30px;font-weight:900;display:block;line-height:1.1}
+.big3 span{font-size:14px;color:var(--mut)}
+footer{padding-block:22px 32px;font-size:14px;color:var(--mut)}
+footer a{color:inherit}
+@media(max-width:860px){
+ main .wrap{grid-template-columns:minmax(0,1fr)}
+ nav{flex-direction:row;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+ nav h2{display:none}
+ .deck{flex:none;width:190px;scroll-snap-align:start;background:var(--card);border-color:var(--line)}
+ .side .wrap{grid-template-columns:minmax(0,1fr)}
+ .card{min-height:0}
+ .kan{font-size:160px;top:-20px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="kan" aria-hidden="true">続</div>
+ <div class="wrap">
+  <div>
+   <h1>Tsuzuku 続く</h1>
+   <p>Short drills for the parts of Japanese that learners abroad say make them quit: kanji readings, particles, keigo, fast speech, pitch, and freezing up when someone talks to you.</p>
+  </div>
+  <div class="stats" aria-live="polite">
+   <div><b id="stMastered">0</b><span>items mastered</span></div>
+   <div><b id="stDays">0</b><span>days practised</span></div>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <nav id="decks" aria-label="Decks"><h2>Decks</h2></nav>
+  <section class="card" id="card" aria-live="polite"></section>
+ </div>
+</main>
+
+<section class="side band">
+ <div class="wrap">
+  <div>
+   <h3>Freeze kit</h3>
+   <p class="lead">When your mind goes blank mid-conversation, one of these keeps it going. Tap to hear it.</p>
+   <div class="kit" id="kit"></div>
+  </div>
+  <div>
+   <h3>You vs. you, two weeks ago</h3>
+   <p class="lead">Answers per day. No streak to break: a missed day just stays a short bar.</p>
+   <div class="chart" id="chart"></div>
+   <div class="big3" id="big3"></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">Decks are built from struggles learners described on Instagram, Threads and Reddit (collected Dec 2026). Audio uses your device’s Japanese voice. Pitch patterns are standard Tokyo Japanese. Progress stays in this browser.</div>
+</footer>
+
+<script>
+{
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+const decks=[
+{id:"kanji",t:"Kanji readings",jp:"読み方",why:"One kanji, many readings: 生 alone is せい, なま, う, しょう… and knowing each kanji doesn’t tell you how a word is read.",items:[
+{q:"How is 生 read here?",s:"<u>生</u>ビール (draft beer)",say:"生ビール",c:["なま","せい","しょう","う"],x:"生ビール = なまビール. 生 meaning raw or fresh is なま."},
+{q:"How is 生 read here?",s:"学<u>生</u> (student)",say:"学生",c:["せい","なま","い","き"],x:"学生 = がくせい. The on-reading せい shows up in compounds: 先生, 生活."},
+{q:"How is 生 read here?",s:"<u>生</u>まれる (to be born)",say:"生まれる",c:["う","い","は","せい"],x:"生まれる = うまれる. The same kanji is い in 生きる (to live) and は in 生える (to sprout)."},
+{q:"How is this word read?",s:"今日 (today)",say:"今日",c:["きょう","こんび","いまび","いまにち"],x:"今日 = きょう, a reading of the whole word (熟字訓). You can’t build it from 今 + 日."},
+{q:"How is this word read?",s:"大人 (adult)",say:"大人",c:["おとな","だいにん","たいじん","おおひと"],x:"大人 = おとな, another whole-word reading. Compare 大学 (だいがく) and 大きい (おおきい)."},
+{q:"How is this word read?",s:"二日 (the 2nd of the month)",say:"二日",c:["ふつか","ににち","にか","ふたび"],x:"Dates 1–10 use native readings: 一日 ついたち, 二日 ふつか, 三日 みっか…"},
+{q:"How is 行 read here?",s:"銀<u>行</u> (bank)",say:"銀行",c:["こう","い","ぎょう","ゆき"],x:"銀行 = ぎんこう. 行 is い in 行く, ぎょう in 行列 (queue), こう in 旅行 (trip)."},
+{q:"How is this word read?",s:"上手 (skilful)",say:"上手",c:["じょうず","うえて","じょうしゅ","あがて"],x:"上手 = じょうず, opposite 下手 (へた). Learn words like these whole."},
+{q:"How is 日 read here?",s:"毎<u>日</u> (every day)",say:"毎日",c:["にち","ひ","か","じつ"],x:"毎日 = まいにち. 日 is ひ on its own, び in 日曜日 (にちようび), か in 三日 (みっか)."}]},
+{id:"alike",t:"Look-alike kanji",jp:"似ている漢字",why:"標, 権, 橋: one small part changes the whole word. These are the pairs learners mix up most.",items:[
+{q:"Which kanji means…",s:"bridge",c:["橋","標","権","機"],x:"橋 (はし, bridge) · 標 (ひょう, sign) · 権 (けん, right) · 機 (き, machine). All have the 木 tree radical; the right side decides."},
+{q:"Which kanji means…",s:"rest",c:["休","体","本","木"],x:"休 (やすむ, rest) is a person 亻 leaning on a tree 木. 体 (からだ, body) has 本 on the right."},
+{q:"Which kanji means…",s:"wait",c:["待","持","特","時"],x:"待 (まつ, wait) has 彳 “going”. 持 (もつ, hold) has the hand 扌. 特 (とく, special) has 牛. 時 (とき, time) has 日."},
+{q:"Which kanji means…",s:"not yet",c:["未","末","米","本"],x:"未 (み, not yet): short top stroke. 末 (まつ, end): long top stroke. 未来 = future, 週末 = weekend."},
+{q:"Which kanji means…",s:"between, interval",c:["間","問","聞","開"],x:"間 (あいだ): 日 in a gate. 問 (もん, question): 口. 聞 (きく, hear): 耳. 開 (あける, open)."},
+{q:"Which kanji means…",s:"enter",c:["入","人","八","大"],x:"入 (はいる, enter) mirrors 人 (ひと, person): in 入 the right-falling stroke rides on top. 入口 = entrance."},
+{q:"Which kanji means…",s:"stone",c:["石","右","左","若"],x:"石 (いし, stone). 右 (みぎ, right) and 石 differ only in the top strokes; 左 (ひだり) has 工."},
+{q:"Which kanji means…",s:"soil, ground",c:["土","士","工","上"],x:"土 (つち, soil): the bottom line is longer. 士 (し, warrior or scholar, as in 武士): the top line is longer."}]},
+{id:"kata",t:"Katakana",jp:"カタカナ",why:"“The real enemy isn’t kanji, it’s katakana”: shapes that look the same, and loanwords that don’t sound like the English.",items:[
+{q:"Which one is…",s:"tsu",c:["ツ","シ","ソ","ン"],x:"ツ: strokes fall from the top, more upright. シ: strokes stack on the left and the long stroke sweeps up from below."},
+{q:"Which one is…",s:"n",c:["ン","ソ","シ","ツ"],x:"ン: the short stroke lies flatter and the long stroke sweeps up. ソ: both strokes fall from the top."},
+{q:"Which one is…",s:"ku",c:["ク","ケ","タ","ワ"],x:"ク (ku). ケ (ke) has a crossing line. タ (ta) has an extra inner stroke. ワ (wa) has a flat top."},
+{q:"Which one is…",s:"nu",c:["ヌ","ス","フ","マ"],x:"ヌ (nu) has a slash through it. ス (su) has a short tail. フ (fu) is just the hook."},
+{q:"What does this mean?",s:"コーヒー",say:"コーヒー",c:["coffee","copy","cocoa","cookie"],x:"コーヒー (kōhī), from Dutch koffie. ー marks a long vowel."},
+{q:"What does this mean?",s:"パソコン",say:"パソコン",c:["personal computer","password","parcel","passport"],x:"Short for パーソナル・コンピューター. Loanwords get clipped: エアコン (air conditioner), スマホ (smartphone)."},
+{q:"What is this, usually?",s:"マンション",say:"マンション",c:["an apartment or condo","a mansion","a man’s room","a hotel"],x:"Loanwords shift meaning. マンション is an ordinary condo; a mansion is 豪邸 (ごうてい)."},
+{q:"Which spells “taxi”?",s:"taxi",c:["タクシー","タクツー","クタシー","タワシー"],x:"タ ク シ ー. English x usually becomes クス or クシ."},
+{q:"What does this mean?",s:"アルバイト",say:"アルバイト",c:["part-time job","alcohol","album","arbitration"],x:"From German Arbeit (work). Usually shortened to バイト."}]},
+{id:"part",t:"Particles",jp:"助詞",why:"は or が, に or で: textbook rules only get you so far, so you need many examples until it feels right.",items:[
+{q:"Fill the gap: I am a student.",s:"私＿学生です。",say:"私は学生です。",c:["は","が","を","に"],x:"は marks the topic: “As for me, (I) am a student.”"},
+{q:"Fill the gap: Who came?",s:"誰＿来ましたか。",say:"誰が来ましたか。",c:["が","は","を","で"],x:"Question words like 誰 and 何 take が, never は, as the subject. The answer uses が too: 田中さんが来ました。"},
+{q:"Fill the gap: I like cats.",s:"猫＿好きです。",say:"猫が好きです。",c:["が","を","に","で"],x:"好き, 嫌い, 分かる, できる and ほしい mark what they’re about with が: 日本語が分かります。"},
+{q:"Fill the gap: I study at the library.",s:"図書館＿勉強します。",say:"図書館で勉強します。",c:["で","に","を","へ"],x:"で marks where an action happens. に marks where something is, or where you go."},
+{q:"Fill the gap: I go to the library.",s:"図書館＿行きます。",say:"図書館に行きます。",c:["に","で","を","が"],x:"に (or へ) marks the destination of movement."},
+{q:"Fill the gap: I live in Tokyo.",s:"東京＿住んでいます。",say:"東京に住んでいます。",c:["に","で","を","は"],x:"住む takes に. 東京で住んでいます is a very common learner slip."},
+{q:"Fill the gap: Oh, it started raining!",s:"あ、雨＿降ってきた！",say:"あ、雨が降ってきた！",c:["が","は","を","に"],x:"が presents something you’ve just noticed. 雨は would sound like you’re contrasting rain with something else."},
+{q:"Fill the gap: I cross the road.",s:"道＿渡ります。",say:"道を渡ります。",c:["を","に","で","が"],x:"を also marks the space you move through: 道を渡る, 橋を渡る, 公園を散歩する."},
+{q:"Fill the gap: I’m waiting in front of the station.",s:"駅の前＿待っています。",say:"駅の前で待っています。",c:["で","に","を","が"],x:"待つ is an action, so its place takes で."},
+{q:"Fill the gap: I eat meat, but not fish.",s:"肉は食べますが、魚＿食べません。",say:"肉は食べますが、魚は食べません。",c:["は","が","を","に"],x:"は shows contrast, and here it replaces を."}]},
+{id:"keigo",t:"Keigo",jp:"敬語",why:"It hits “like a truck”: respectful and humble forms nearly double the verbs you need, and anime Japanese doesn’t prepare you.",items:[
+{q:"Asking your boss “Have you eaten yet?”",c:["もう召し上がりましたか。","もう食べた？","もういただきましたか。","もう食べるか。"],x:"召し上がる is respectful (尊敬語): it raises their action. いただく is humble (謙譲語): only for your own actions."},
+{q:"Introducing yourself at a job interview",c:["ハンナと申します。","ハンナと言うよ。","ハンナとおっしゃいます。","ハンナでいらっしゃいます。"],x:"申す is the humble 言う. おっしゃる is respectful: never use it about yourself."},
+{q:"The respectful form of いる / 行く / 来る",c:["いらっしゃる","まいる","おる","うかがう"],x:"いらっしゃる is respectful. まいる and おる are humble; うかがう is the humble 行く or 聞く."},
+{q:"You look at a client’s document. Humble 見る:",c:["拝見する","ご覧になる","見られる","お見えになる"],x:"拝見する is humble (your action). ご覧になる is respectful (their action): 資料をご覧ください。"},
+{q:"Asking a customer “What would you like to do?”",c:["いかがなさいますか。","どうしますか。","どういたしますか。","どうするの？"],x:"なさる is the respectful する. いたす is the humble する, for yourself: 私がいたします。"},
+{q:"To a close friend: “Are you coming tomorrow?”",c:["明日来る？","明日いらっしゃいますか。","明日まいりますか。","明日お越しになりますか。"],x:"With friends, keigo builds a wall. Plain form is warm and normal."},
+{q:"Telling a client “Our manager Sato will come.”",c:["佐藤がまいります。","佐藤さんがいらっしゃいます。","佐藤様が来ます。","佐藤部長がお越しになります。"],x:"To outsiders, your own boss is on “your side”: drop さん and use humble まいる."},
+{q:"A clerk asks: お箸はお使いになりますか。",say:"お箸はお使いになりますか。",c:["Will you use chopsticks?","Did you bring chopsticks?","Are chopsticks free?","Which chopsticks do you want?"],x:"お〜になる is the respectful pattern: お使いになる = 使う, about you."}]},
+{id:"casual",t:"Casual speech",jp:"話し言葉",why:"Textbooks teach です・ます; real people say ちゃう, とく, じゃん, and end sentences with よ and ね.",items:[
+{q:"How does this sound in real speech?",s:"食べてしまった",say:"食べちゃった",c:["食べちゃった","食べとった","食べてった","食べじゃった"],x:"〜てしまう → 〜ちゃう, 〜でしまう → 〜じゃう (飲んじゃった)."},
+{q:"How does this sound in real speech?",s:"見ておく",say:"見とく",c:["見とく","見ちゃう","見てる","見よく"],x:"〜ておく → 〜とく: 買っとく, 読んどく."},
+{q:"How does this sound in real speech?",s:"行かなければならない",say:"行かなきゃ",c:["行かなきゃ","行かなけ","行かなくちゃった","行けなきゃ"],x:"〜なければ → 〜なきゃ, 〜なくては → 〜なくちゃ. The end of the sentence usually disappears."},
+{q:"How does this sound in real speech?",s:"今何をしているの？",say:"今何してるの？",c:["今何してるの？","今何しとくの？","今何しちゃうの？","今何するてるの？"],x:"〜ている drops the い (してる, 読んでる), and を often drops too."},
+{q:"You want the listener to agree.",s:"いい天気だ＿",say:"いい天気だね",c:["ね","よ","さ","ぞ"],x:"ね invites agreement. よ tells someone something they don’t know."},
+{q:"You’re telling a friend news.",s:"明日、休みだ＿",say:"明日、休みだよ",c:["よ","ね","か","な"],x:"よ adds information for the listener: 明日、休みだよ。"},
+{q:"You learned てめえ from anime. When do you use it?",c:["Basically never: it’s an insult","With coworkers","With your teacher","With new friends"],x:"てめえ, 貴様 and おれ様 are rough or aggressive. Learn anime Japanese to understand it, not to copy it."},
+{q:"How does this sound in real speech?",s:"では、また。",say:"じゃ、また。",c:["じゃ、また。","でや、また。","ちゃ、また。","では、まだ。"],x:"では → じゃ: じゃない, じゃあね."}]},
+{id:"ear",t:"Listening",jp:"聞き取り",why:"Long vowels and small っ change the word: おばさん / おばあさん, びょういん / びよういん. Train your ear at slow speed, then fast.",items:[
+{listen:1,say:"おばあさん",c:["おばあさん (grandmother)","おばさん (aunt)"],x:"おばあさん has a long あ: o-ba-a-sa-n, five beats. おばさん has four."},
+{listen:1,say:"さっか",c:["さっか (writer)","さか (slope)"],x:"っ is a full beat of silence: sa-(pause)-ka."},
+{listen:1,say:"ビル",c:["ビル (building)","ビール (beer)"],x:"ビル is two beats; ビール is three, with the long ー."},
+{listen:1,say:"きって",c:["きって (stamp)","きて (come)"],x:"The pause from っ is the whole difference."},
+{listen:1,say:"しゅうじん",c:["しゅうじん (prisoner)","しゅじん (husband)"],x:"A long う turns a husband into a prisoner: a classic mix-up."},
+{listen:1,say:"とる",c:["とる (take)","とおる (pass through)"],x:"とおる stretches the お to two beats."},
+{listen:1,say:"もっと",c:["もっと (more)","もと (origin)"],x:"もっと has a held pause before と."},
+{listen:1,say:"びよういん",c:["びよういん (hair salon)","びょういん (hospital)"],x:"びよう is two beats (bi-yo); びょう is one (byo). Mix them up and you end up at the hairdresser."}]},
+{id:"pitch",t:"Pitch & beats",jp:"アクセント",why:"Many learners only find out about pitch accent at intermediate level, after learning hundreds of words without it. 箸 / 橋 / 端 differ only in pitch.",items:[
+{q:"Which word has this pitch?",pitch:{m:["は","し"],p:"HLL"},c:["箸 (chopsticks)","橋 (bridge)","端 (edge)"],say:"箸が",x:"箸 starts high and drops: HA-shi-ga. 橋 rises, then falls on the particle: ha-SHI-ga. 端 rises and stays up: ha-SHI-GA."},
+{q:"Which word has this pitch?",pitch:{m:["は","し"],p:"LHL"},c:["橋 (bridge)","箸 (chopsticks)","端 (edge)"],say:"橋が",x:"橋 rises on し, then drops on the particle が."},
+{q:"Which word has this pitch?",pitch:{m:["は","し"],p:"LHH"},c:["端 (edge)","箸 (chopsticks)","橋 (bridge)"],say:"端が",x:"端 is flat (平板): it rises and stays high through the particle."},
+{q:"Which word has this pitch?",pitch:{m:["あ","め"],p:"HLL"},c:["雨 (rain)","飴 (candy)"],say:"雨が",x:"雨 drops after the first beat: A-me. 飴 rises and stays: a-ME-GA."},
+{q:"Which word has this pitch?",pitch:{m:["か","き"],p:"LHH"},c:["柿 (persimmon)","牡蠣 (oyster)"],say:"柿が",x:"柿 is flat: ka-KI-GA. 牡蠣 starts high: KA-ki-ga."},
+{q:"How many beats (mora) does this word have?",s:"がっこう (school)",say:"がっこう",c:["4","2","3","5"],x:"が・っ・こ・う: the small っ and the long vowel each count as a beat. Pitch moves beat by beat."},
+{q:"How many beats (mora) does this word have?",s:"しんぶん (newspaper)",say:"しんぶん",c:["4","2","3","6"],x:"し・ん・ぶ・ん: ん is a beat of its own."},
+{q:"In standard Japanese, the first two beats of a word…",c:["always differ in pitch","are always both high","are always both low","follow no rule"],x:"Beat 1 and beat 2 are low-high or high-low. That alone fixes many accents."}]},
+{id:"order",t:"Wait for the verb",jp:"語順",why:"The verb comes last, so yes or no, past or present, and question or statement all hide at the very end. Hold the whole sentence, then decide.",items:[
+{q:"Did they go?",s:"昨日、友だちと映画を見に行きませんでした。",say:"昨日、友だちと映画を見に行きませんでした。",c:["No","Yes","They will go","Can’t tell"],x:"行きませんでした = did not go. The answer was in the last word."},
+{q:"What do they think?",s:"日本語は難しいと思いません。",say:"日本語は難しいと思いません。",c:["Japanese isn’t hard","Japanese is hard","Japanese is getting harder","They aren’t sure"],x:"と思いません negates the whole thought: “I don’t think it’s hard.”"},
+{q:"Who praised whom?",s:"先生に褒められました。",say:"先生に褒められました。",c:["The teacher praised me","I praised the teacher","Someone praised the teacher","We praised each other"],x:"〜られる is passive, and に marks who did it."},
+{q:"Who made the cake?",s:"母が作ったケーキを食べた。",say:"母が作ったケーキを食べた。",c:["Mother","The speaker","Nobody: it was bought","Can’t tell"],x:"Everything before ケーキ describes it: 母が作ったケーキ = the cake Mother made."},
+{q:"This phrase is about…",s:"駅の近くにある新しいカフェで働いている姉",say:"駅の近くにある新しいカフェで働いている姉",c:["my older sister","a café","a station","a new job"],x:"The description comes first and the noun last: “my sister, who works at a new café near the station.”"},
+{q:"What does it say?",s:"雨が降ったら、行かないかもしれない。",say:"雨が降ったら、行かないかもしれない。",c:["If it rains, I might not go","I’ll go even if it rains","It rained, so I didn’t go","I’ll definitely go"],x:"〜たら = if; かもしれない = might. Each ending adds a layer."},
+{q:"What does it say?",s:"そんなこと、言うわけがない。",say:"そんなこと、言うわけがない。",c:["There’s no way I’d say that","I said that for a reason","I’ll say it anyway","I don’t know why I said it"],x:"わけがない = “there’s no way”. The meaning flips in the last words."},
+{q:"What is this?",s:"明日の会議、出られますか。",say:"明日の会議、出られますか。",c:["A question: can you attend?","A statement: you attended","An order: attend","News: it’s cancelled"],x:"か at the end makes it a question; 出られる = can attend."}]},
+{id:"count",t:"Counters",jp:"助数詞",why:"本, 枚, 匹, 冊, 台… the word for “three” changes with what you count, and the sound changes too.",items:[
+{q:"Three pencils",c:["鉛筆三本 (さんぼん)","鉛筆三枚","鉛筆三匹","鉛筆三冊"],x:"本 counts long, thin things: pens, bottles, umbrellas, trains."},
+{q:"Two sheets of paper",c:["紙二枚 (にまい)","紙二本","紙二台","紙二冊"],x:"枚 counts flat things: paper, shirts, plates, tickets."},
+{q:"Three cats",c:["猫三匹 (さんびき)","猫三人","猫三頭","猫三本"],x:"匹 counts small animals. 頭 is for big ones: cows, elephants."},
+{q:"Four books",c:["本四冊 (よんさつ)","本四本","本四枚","本四台"],x:"冊 counts bound things: books, notebooks, magazines."},
+{q:"Two people",c:["二人 (ふたり)","二人 (ににん)","二名 (ふためい)","二匹 (にひき)"],x:"One and two people are irregular: ひとり, ふたり. From three: さんにん."},
+{q:"One car",c:["車一台 (いちだい)","車一本","車一枚","車一匹"],x:"台 counts machines and vehicles: cars, computers, TVs."},
+{q:"How do you read this?",s:"6本",say:"六本",c:["ろっぽん","ろくほん","ろくぼん","ろっほん"],x:"本 changes sound: いっぽん, にほん, さんぼん, よんほん, ごほん, ろっぽん, ななほん, はっぽん, きゅうほん, じゅっぽん."},
+{q:"Three apples, with the all-purpose counter",c:["みっつ","さんつ","みつこ","さんこう"],x:"ひとつ, ふたつ, みっつ… work for most objects up to ten. 三個 (さんこ) works too."}]},
+{id:"speak",t:"When you freeze",jp:"会話の助け",why:"“My brain can speak but my mouth can’t keep up.” Silence becomes a habit; a few rescue phrases keep the conversation alive.",items:[
+{q:"You didn’t catch what someone said.",c:["すみません、もう一度お願いします。","わかりません。","何？","さようなら。"],x:"もう一度お願いします (once more, please) is polite and keeps them talking to you in Japanese."},
+{q:"They’re talking too fast.",c:["もう少しゆっくり話していただけますか。","早いです。","止まってください。","静かにしてください。"],x:"ゆっくり (slowly) + 〜ていただけますか (could you…) is a soft, natural request."},
+{q:"You need a second to think.",c:["えっと…","はい、はい、はい。","ちがいます。","ごめんなさい！"],x:"えっと… and そうですね… are filler that tells people you’re still in the conversation."},
+{q:"You hear a word you don’t know: 確定申告",c:["「確定申告」って何ですか。","確定申告をください。","確定申告、大丈夫です。","確定申告はいいです。"],x:"〜って何ですか (what’s …?) lets you learn the word on the spot. (確定申告 = tax return.)"},
+{q:"You forgot the word for scissors.",c:["あの、紙を切るもの…何て言いますか。","すみません、もういいです。","(say nothing)","Scissors, please."],x:"Describe it: 〜するもの (a thing for …). Talking around a word keeps you going; silence ends it."},
+{q:"Someone switches to English, but you want to practise.",c:["日本語で大丈夫です。","英語が下手です。","English please.","日本語をやめます。"],x:"日本語で大丈夫です (Japanese is fine) is friendly and clear."},
+{q:"Someone says 日本語上手ですね！",c:["いえいえ、まだまだです。","はい、上手です。","知っています。","あなたも。"],x:"いえいえ、まだまだです (I’ve a long way to go) is the expected modest reply. ありがとうございます、まだ勉強中です works too."},
+{q:"Checking you understood: “So, tomorrow at 3?”",c:["明日の3時ということですか。","明日の3時でもいいです。","明日の3時にしません。","明日の3時が好きです。"],x:"〜ということですか (so you mean …?) confirms without guessing."}]}
+];
+const kit=[["すみません、もう一度お願いします。","Sorry, once more please."],["ゆっくりお願いします。","Slowly, please."],["えっと…","Um… (I’m thinking)"],["「〇〇」って何ですか。","What does “…” mean?"],["日本語で大丈夫です。","Japanese is fine."]];
+const speeds=[["Slow",.7],["Normal",1],["Fast",1.25]];
+
+const KEY="tsuzuku-v1";
+let st={box:{},log:{},deck:"part",rate:1};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const deckOf=id=>decks.find(d=>d.id===id)||decks[0];
+const iid=(d,i)=>d.id+":"+i;
+const mastered=d=>d.items.filter((_,i)=>(st.box[iid(d,i)]||0)>=2).length;
+
+let jaVoice=null,voiceChecked=false;
+const findVoice=()=>{try{const v=speechSynthesis.getVoices();if(v.length){voiceChecked=true;jaVoice=v.find(x=>/^ja/i.test(x.lang))||null}}catch(e){}};
+findVoice();try{speechSynthesis.onvoiceschanged=findVoice}catch(e){}
+const say=t=>{try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=st.rate;if(jaVoice)u.voice=jaVoice;s.speak(u)}catch(e){}};
+
+let S=null;
+function start(id){
+ const d=deckOf(id);st.deck=id;save();
+ const idx=d.items.map((_,i)=>i);
+ const order=shuffle(idx).sort((a,b)=>(st.box[iid(d,a)]||0)-(st.box[iid(d,b)]||0));
+ S={d,queue:order,pos:0,right:0,seen:0,retry:{},ans:null,choices:null};
+ deal();renderDecks();
+}
+function deal(){
+ const it=S.d.items[S.queue[S.pos]];
+ S.ans=null;S.choices=shuffle(it.c);
+ render();
+ if(it.listen&&S.pos>0)say(it.say);
+}
+function pitchSVG(p){
+ const labels=[...p.m,"が"],w=56,h=96,W=labels.length*w;
+ const pts=p.p.split("").map((c,i)=>[i*w+w/2,c==="H"?18:52]);
+ const line=pts.map(q=>q.join(",")).join(" ");
+ return `<svg class="pitch" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" role="img" aria-label="Pitch ${p.p.split("").join(" ")}"><polyline points="${line}" fill="none" stroke="var(--ai)" stroke-width="4" stroke-linejoin="round"/>${pts.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="9" fill="${i===pts.length-1?"var(--card)":"var(--ai)"}" stroke="var(--ai)" stroke-width="4"/>`).join("")}${labels.map((l,i)=>`<text x="${i*w+w/2}" y="88" class="${i===labels.length-1?"pt":""}">${l}</text>`).join("")}</svg>`;
+}
+function render(){
+ const d=S.d,it=d.items[S.queue[S.pos]],ans=S.ans;
+ const total=S.queue.length;
+ const kanjiOnly=S.choices.every(c=>c.length<=2&&!/[a-z]/i.test(c));
+ let s=it.s||"";
+ if(s.includes("＿")){const fill=ans?`<span class="blank">${it.c[0]}</span>`:`<span class="blank">？</span>`;s=s.replace("＿",fill)}
+ const prompt=it.listen
+  ?`<p class="q">Which word do you hear?</p><div class="row"><button class="play big" id="pl">${PLAY} Play</button><span class="note" id="vn"></span></div>`
+  :`${it.q?`<p class="q">${it.q}</p>`:""}${it.pitch?pitchSVG(it.pitch):""}${s?`<p class="s">${s}</p>`:""}${it.say&&!it.pitch?`<div class="row"><button class="play" id="pl">${PLAY} Listen</button><span class="note" id="vn"></span></div>`:""}`;
+ const fb=ans?`<div class="fb ${ans.ok?"ok":"no"}"><strong>${ans.ok?"Right.":"Not quite. Answer: "+it.c[0]}</strong><p>${it.x}</p><div class="row">${it.say?`<button class="ghost" id="pl2">${PLAY.replace("<svg","<svg width=14 height=14")} Hear it</button>`:""}${ans.ok?"":`<span class="note">This one comes back later in the round.</span>`}<button class="next" id="nx">${S.pos+1<S.queue.length?"Next":"Finish"}</button></div></div>`:"";
+ $("card").innerHTML=`<div class="top"><div><h2>${d.t} <span style="color:var(--mut);font-weight:500">${d.jp}</span></h2><p class="why">${d.why}</p></div><div class="speed" role="group" aria-label="Audio speed">${speeds.map(([n,r])=>`<button data-r="${r}" aria-pressed="${st.rate===r}">${n}</button>`).join("")}</div></div>
+ <div><div class="prog"><i style="width:${S.pos/total*100}%"></i></div><p class="note" style="margin-top:6px">${S.pos+1} of ${total} · ${S.right} right</p></div>
+ ${prompt}
+ <div class="ch ${kanjiOnly?"k":""}">${S.choices.map((c,i)=>{const cls=ans?(c===it.c[0]?"ok":c===ans.pick?"no":""):"";return `<button data-c="${i}" class="${cls}" ${ans?"disabled":""}><small>${i+1}</small>${c}</button>`}).join("")}</div>
+ ${fb}`;
+ if(!jaVoice&&voiceChecked&&$("vn"))$("vn").textContent="No Japanese voice found on this device.";
+ if(it.listen&&ans){$("vn").textContent="You heard: "+it.say}
+ if(ans)$("nx").focus();
+}
+function pick(i){
+ if(!S||S.ans)return;
+ const d=S.d,qi=S.queue[S.pos],it=d.items[qi],c=S.choices[i],ok=c===it.c[0],k=iid(d,qi);
+ S.ans={ok,pick:c};S.seen++;
+ if(ok){S.right++;st.box[k]=Math.min((st.box[k]||0)+1,3)}
+ else{st.box[k]=0;S.retry[qi]=(S.retry[qi]||0)+1;if(S.retry[qi]<=2)S.queue.splice(Math.min(S.pos+3,S.queue.length),0,qi)}
+ const t=dkey(new Date());st.log[t]=(st.log[t]||0)+1;save();
+ render();renderStats();renderDecks();
+}
+function next(){
+ if(!S||!S.ans)return;
+ S.pos++;
+ if(S.pos<S.queue.length)return deal();
+ const d=S.d,m=mastered(d),i=decks.indexOf(d),nd=decks[(i+1)%decks.length];
+ $("card").innerHTML=`<div class="done"><b>${S.right}/${S.seen}</b><h2 style="margin:0">Round done: ${d.t}</h2><p class="note">${m} of ${d.items.length} items in this deck mastered. Missed ones come first next time.</p><div class="row" style="justify-content:center"><button class="next" style="margin:0" id="again">Go again</button><button class="ghost" data-deck="${nd.id}">Next deck: ${nd.t}</button></div></div>`;
+ $("again").focus();
+ S=null;
+}
+function renderDecks(){
+ $("decks").innerHTML="<h2>Decks</h2>"+decks.map(d=>{const m=mastered(d);return `<button class="deck" data-deck="${d.id}" aria-current="${st.deck===d.id}"><b>${d.t}</b><span class="jp">${d.jp}</span><span class="bar"><i style="width:${m/d.items.length*100}%"></i></span></button>`}).join("");
+}
+function renderStats(){
+ const all=decks.reduce((a,d)=>a+mastered(d),0),n=decks.reduce((a,d)=>a+d.items.length,0);
+ $("stMastered").textContent=all+"/"+n;
+ $("stDays").textContent=Object.keys(st.log).length;
+ const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ const vals=days.map(d=>st.log[dkey(d)]||0),max=Math.max(10,...vals);
+ $("chart").innerHTML=days.map((d,i)=>`<div class="${i===13?"t":""}" title="${dkey(d)}: ${vals[i]} answers">${vals[i]?`<em>${vals[i]}</em>`:""}<i style="height:${vals[i]/max*100}%"></i><span>${i===13?"today":d.getDate()}</span></div>`).join("");
+ const a=vals.slice(0,7).reduce((x,y)=>x+y,0),b=vals.slice(7).reduce((x,y)=>x+y,0);
+ $("big3").innerHTML=`<div><b>${b}</b><span>answers this week</span></div><div><b>${a}</b><span>the week before</span></div><div><b>${Object.values(st.box).filter(v=>v>=2).length}</b><span>items you now know</span></div>`;
+}
+$("kit").innerHTML=kit.map(([j,e],i)=>`<button data-k="${i}">${PLAY}<b>${j}</b><span>${e}</span></button>`).join("");
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.deck)return start(b.dataset.deck);
+ if(b.dataset.c!==undefined)return pick(+b.dataset.c);
+ if(b.dataset.r){st.rate=+b.dataset.r;save();if(S)render();else document.querySelectorAll(".speed button").forEach(x=>x.setAttribute("aria-pressed",x===b));return}
+ if(b.dataset.k)return say(kit[+b.dataset.k][0]);
+ if(b.id==="pl"||b.id==="pl2"){findVoice();return say(S.d.items[S.queue[S.pos]].say)}
+ if(b.id==="nx")return next();
+ if(b.id==="again")return start(st.deck);
+});
+document.addEventListener("keydown",e=>{
+ if(e.target.tagName==="INPUT"||e.metaKey||e.ctrlKey||e.altKey||!S)return;
+ const n=+e.key;
+ if(n>=1&&n<=S.choices.length&&!S.ans){e.preventDefault();pick(n-1)}
+ else if((e.key==="Enter"||e.key==="n")&&S.ans&&document.activeElement?.id!=="nx"){e.preventDefault();next()}
+});
+
+renderStats();
+start(st.deck);
+}
+</script>
+</body>
+</html>
