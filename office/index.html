@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online office prototype</title>
+<meta name="claude:search" content="A pixel-art office desk where one agent character types at a computer, with a speech bubble showing the current tool. A toggle compares the working and idle states. An early prototype of an agent status dashboard drawn as a cosy retro office.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3dcc0,#2a1f24);--ink:light-dark(#3a2a2a,#f6e6d4);--card:light-dark(#fff6ea,#3a2c31);--acc:#e8684a;--line:light-dark(#3a2a2a,#120c0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip}
+main{max-width:960px;margin:0 auto;padding:20px max(16px,4vw) 32px}
+.sign{display:flex;align-items:center;gap:12px;justify-content:center;margin:0 0 16px}
+.sign h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:400;background:#3a2a2a;color:#ffe9a8;padding:6px 18px 8px;border:4px solid var(--line);box-shadow:0 0 0 4px #c98d5a,6px 6px 0 4px var(--line)}
+.lamp{width:14px;height:14px;background:#5fd16a;border:3px solid var(--line);animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{background:#2f7a38}}
+.stage{position:relative;border:4px solid var(--line);box-shadow:6px 6px 0 var(--line);background:#f6e3c6}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#3a2a2a;border:3px solid var(--line);padding:4px 10px;font-size:clamp(13px,2.2vw,16px);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.bubble::after{content:"";position:absolute;left:18px;bottom:-9px;width:10px;height:10px;background:#fff;border-right:3px solid var(--line);border-bottom:3px solid var(--line);transform:skewX(-30deg)}
+.tag{position:absolute;transform:translateX(-50%);background:#3a2a2a;color:#fff6ea;padding:1px 8px;font-size:13px;white-space:nowrap}
+.tag b{color:#ffd27a;font-weight:400}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.bar button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;background:var(--card);color:var(--ink);border:3px solid var(--line);box-shadow:3px 3px 0 var(--line);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--acc);color:#fff}
+.bar button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.note{font-size:14px;opacity:.8;margin:14px 0 0}
+@media (prefers-reduced-motion:reduce){.lamp{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="sign"><span class="lamp" aria-hidden="true"></span><h1>ONLINE OFFICE</h1></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="128" height="72" aria-label="デスクでPCを打つキャラクター"></canvas>
+    <div class="bubble" id="bub">…</div>
+    <div class="tag" id="tag"><b>ミナ</b> 調査役</div>
+  </div>
+  <div class="bar" role="group" aria-label="状態の切り替え">
+    <button id="b-work" aria-pressed="true">作業中</button>
+    <button id="b-idle" aria-pressed="false">待機</button>
+  </div>
+  <p class="note">試作：キャラ1体・デスク1台。サンプルの動き（ダミーデータ）です。</p>
+</main>
+<script>
+{
+/* ---------- palette & character look (派生はこの look を差し替えて作る) ---------- */
+const K='#3a2a2a';
+const look={hair:'#5a3a2e',hairHi:'#7a5240',skin:'#f6c9a0',skinSh:'#e0a57c',shirt:'#e8684a',shirtSh:'#c24e35',pants:'#4c5a7a',shoe:'#2e2628',glasses:true};
+
+const cv=document.getElementById('cv'),c=cv.getContext('2d');
+const W=128,H=72;
+const px=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+const box=(x,y,w,h,col)=>{px(x-1,y-1,w+2,h+2,K);px(x,y,w,h,col)};
+
+/* head drawn from a tiny map: k=outline h=hair H=hair light s=skin d=skin shadow e=eye g=glasses */
+const HEAD=[
+'..kkkkkkk...',
+'.kHHHhhhhk..',
+'khhhhhhhhhk.',
+'khhhhhhhhhk.',
+'khhhhhhhssk.',
+'khhhhdssssk.',
+'khhhdsgegsk.',
+'khhhdssssssk',
+'.khhdssssk..',
+'.khdssssmk..',
+'..kddsssk...',
+'...kkkkk....'];
+function head(x,y,blink){
+  const map={k:K,h:look.hair,H:look.hairHi,s:look.skin,d:look.skinSh,e:K,g:look.glasses?K:look.skin,m:look.skinSh};
+  HEAD.forEach((row,j)=>[...row].forEach((ch,i)=>{ if(ch!=='.'){ let col=map[ch]; if(ch==='e'&&blink)col=look.skinSh; px(x+i,y+j,1,1,col);} }));
+}
+
+/* ---------- scene ---------- */
+const BX=40; // character hip x
+function room(){
+  px(0,0,W,52,'#f6e3c6');           // wall
+  px(0,46,W,2,'#e9cfae');           // baseboard shade
+  px(0,48,W,1,K);
+  for(let x=0;x<W;x+=16){px(x,49,16,23,x%32?'#c98d5a':'#bf8352');px(x,49,1,23,'#a96f44')} // wood floor
+  px(10,58,108,11,'#e7a48c');px(12,60,104,7,'#f0b9a2'); // team rug
+  // window
+  box(6,8,22,18,'#bfe3ee');px(6,16,22,1,K);px(16,8,1,18,K);px(8,10,6,2,'#e8f6fb');
+  // clock
+  box(104,8,9,9,'#fff6ea');px(108,10,1,3,K);px(108,12,3,1,K);
+}
+function desk(){
+  box(54,40,52,3,'#b5764a');px(54,40,52,1,'#d39563');   // top
+  px(56,44,3,14,'#8d5a38');px(101,44,3,14,'#8d5a38');   // legs
+  px(56,57,3,1,K);px(101,57,3,1,K);
+  // plant
+  box(112,40,8,9,'#d0703f');px(112,40,8,1,'#e88d58');
+  px(113,32,2,8,'#4f9a52');px(116,30,2,10,'#5fb35f');px(118,34,2,6,'#4f9a52');px(115,28,2,3,'#7ccf72');
+  // coffee
+  box(94,35,4,5,'#fff6ea');px(98,36,1,2,K);px(95,35,2,1,'#7a4a30');
+}
+let lines=[],tick=0;
+function monitor(on,flick){
+  box(68,16,22,16,'#d8d2c8');                             // bezel
+  const scr=on?(flick?'#3e4a72':'#2f3a5e'):'#22263a';
+  px(70,18,18,12,scr);
+  if(on){ lines.forEach((l,i)=>px(71,19+i*2,l.w,1,l.c)); if(tick%2) px(71+(lines.at(-1)?.w||0),19+(lines.length-1)*2,1,1,'#fff'); }
+  else{ px(77,23,2,2,'#56608a'); }
+  px(77,33,4,5,'#a9a297');box(73,38,12,1,'#a9a297');      // stand
+}
+function chair(){
+  box(BX-7,26,3,18,'#6c8f6a');px(BX-7,26,1,18,'#88ad84');  // back
+  box(BX-6,44,14,2,'#6c8f6a');                             // seat
+  px(BX,47,2,6,'#4a4a4a');px(BX-5,53,12,1,'#4a4a4a');px(BX-5,54,2,1,K);px(BX+5,54,2,1,K);
+}
+/* pose: 'type' or 'idle'. f = frame counter */
+function person(pose,f){
+  const bob=pose==='type'?(f%4===0?1:0):(f%16<8?0:1);
+  const blink=(f%37)===0||(f%37)===1;
+  // legs
+  box(BX-2,40,13,3,look.pants);
+  box(BX+9,43,3,9,look.pants);
+  box(BX+9,52,5,2,look.shoe);
+  // torso
+  box(BX-3,30+bob,8,11-bob,look.shirt);px(BX-3,30+bob,2,11-bob,look.shirtSh);
+  // far arm (behind) and near arm
+  if(pose==='type'){
+    const a=f%2, b=1-a;                       // hands alternate -> カタカタ
+    box(BX+3,33+bob,2,4,look.shirtSh);box(BX+4,36,9,2,look.shirtSh);px(BX+13,36-a,2,2,look.skinSh);
+    box(BX,32+bob,3,5,look.shirt);box(BX+2,37,10,2,look.shirt);box(BX+12,37-b,2,2,look.skin);
+  }else{
+    box(BX,32+bob,3,7,look.shirt);box(BX+2,38,5,2,look.shirt);box(BX+7,38,2,2,look.skin);
+  }
+  head(BX-6,19+bob,blink);
+}
+function keyboard(f,typing){
+  box(55,38,12,1,'#ece6dc');
+  if(typing){ for(let i=0;i<3;i++) if((f+i)%3===0) px(57+i*3,38,2,1,'#9c968c'); }
+}
+function sparks(f){ // tiny "tk tk" ticks above keys
+  if(f%2) {px(58,33,1,1,K);px(60,32,1,1,K);} else {px(62,34,1,1,K);px(64,33,1,1,K);}
+}
+
+/* ---------- state ---------- */
+let state='type';
+const tasks=['web_search「育児アプリ 比較」','read: competitors.md','fetch: 公式サイトの料金表','要点をメモにまとめ中…','grep "価格" notes/'];
+let ti=0;
+const bub=document.getElementById('bub'),tag=document.getElementById('tag'),stage=document.getElementById('stage');
+function place(){ // overlays follow the canvas scale
+  const s=stage.clientWidth/W;
+  bub.style.left=(BX+4)*s+'px';bub.style.top=(17)*s+'px';
+  tag.style.left=(BX+4)*s+'px';tag.style.top=(56)*s+'px';
+}
+const ro=new ResizeObserver(place);ro.observe(stage);
+function setBubble(){
+  bub.textContent=state==='type'?'⌨ '+tasks[ti%tasks.length]:'☕ ひと休み';
+}
+
+function draw(f){
+  tick=f;
+  const typing=state==='type';
+  if(typing && f%2===0){ // code grows while typing
+    const last=lines.at(-1);
+    if(!last||last.w>=last.max){ if(lines.length>=5)lines=[]; lines.push({w:1,max:4+((f*7)%12),c:['#9fe0a8','#ffd27a','#f29b88','#bcd2ff'][lines.length%4]}); }
+    else last.w++;
+  }
+  room();desk();chair();
+  monitor(typing,typing&&f%6===0);
+  keyboard(f,typing);
+  person(state,f);
+  if(typing)sparks(f);
+}
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let f=0,last=0;
+function loop(t){
+  if(t-last>=125){last=t;f++;draw(f);} // 8fps → ドットらしいカクカク
+  if(!reduce.matches) requestAnimationFrame(loop);
+}
+function start(){ draw(0);setBubble();place(); if(!reduce.matches) requestAnimationFrame(loop); }
+setInterval(()=>{ if(state==='type'&&!reduce.matches){ti++;setBubble();} },2600);
+
+function set(s){
+  state=s;lines=[];
+  document.getElementById('b-work').setAttribute('aria-pressed',s==='type');
+  document.getElementById('b-idle').setAttribute('aria-pressed',s==='idle');
+  setBubble();draw(f);
+}
+document.getElementById('b-work').onclick=()=>set('type');
+document.getElementById('b-idle').onclick=()=>set('idle');
+reduce.addEventListener('change',()=>{ if(!reduce.matches)requestAnimationFrame(loop); });
+start();
+}
+</script>
+</body>
+</html>
